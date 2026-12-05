@@ -40,7 +40,7 @@ AGE_LABELS = ("0-4", "5-17", "18-29", "30-49", "50-69", "70+")
 
 # PLACEHOLDER: replace with the population shares for all of Norway from
 # Michael's table (SSB). The six values must sum to 1.
-POPULATION_SHARES = np.array([0.05, 0.15, 0.16, 0.27, 0.25, 0.12])
+POPULATION_SHARES = np.array([0.049, 0.1467, 0.1492, 0.2699, 0.246, 0.1391])
 
 # Mean daily contacts, 2017 pre-pandemic baseline (Veneti et al., 2024),
 # Figure 1a in the report. Row = age group of the person, column = age group
@@ -52,6 +52,15 @@ CONTACT_MATRIX = np.array([
     [0.8, 3.5, 2.1, 6.3, 2.7, 0.6],
     [0.2, 0.5, 1.2, 3.2, 3.5, 0.8],
     [0.1, 0.3, 0.4, 1.5, 1.6, 1.5],
+])
+
+CONTACT_MATRIX_SD = np.array([
+    [1.43, 0.67, 0.20, 0.62, 0.22, 0.08],
+    [0.20, 3.40, 0.43, 0.97, 0.42, 0.23],
+    [0.08, 0.40, 1.52, 1.00, 0.83, 0.20],
+    [0.12, 0.53, 0.57, 1.38, 0.77, 0.25],
+    [0.08, 0.27, 0.53, 0.90, 1.28, 0.32],
+    [0.00, 0.28, 0.27, 0.52, 0.62, 0.97],
 ])
 
 N = 5000                         # population size (Section 5.1.1)

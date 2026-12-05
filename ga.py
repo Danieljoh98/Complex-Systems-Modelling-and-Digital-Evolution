@@ -39,7 +39,7 @@ import model
 
 POP_SIZE = 20
 GENERATIONS = 30
-RUNS_PER_EVAL = 10        # seeds per generation (shared by all candidates)
+MIN_RUNS_PER_EVAL = 10        # seeds per generation (shared by all candidates)
 VALIDATION_RUNS = 100
 VALIDATION_FIRST_SEED = 900
 TOURNAMENT_SIZE = 3
@@ -117,14 +117,21 @@ def parse_args():
     parser.add_argument("--n", type=int, default=model.N)
     parser.add_argument("--pop-size", type=int, default=POP_SIZE)
     parser.add_argument("--generations", type=int, default=GENERATIONS)
-    parser.add_argument("--runs-per-eval", type=int, default=RUNS_PER_EVAL)
     parser.add_argument("--validation-runs", type=int, default=VALIDATION_RUNS)
     parser.add_argument("--seed", type=int, default=0,
                         help="seed for the GA operators (not the epidemics)")
-    parser.add_argument("--workers", type=int, default=1,
-                        help="parallel processes (1 = no parallelism)")
+    parser.add_argument("--workers", type=int, default=2,
+                    help="parallel processes (default: 2)")
+    parser.add_argument("--runs-per-eval", type=int, default=None,
+                        help="seeds per generation (default: minimum 10, else same as --workers)")
     parser.add_argument("--out", default="results")
     args = parser.parse_args()
+    if args.runs_per_eval is None:
+        if args.workers < 10:
+            args.runs_per_eval = MIN_RUNS_PER_EVAL
+        else:
+            args.runs_per_eval = args.workers
+
     if args.generations * args.runs_per_eval > VALIDATION_FIRST_SEED:
         parser.error("training seeds would overlap the validation seeds; "
                      "lower --generations or --runs-per-eval")

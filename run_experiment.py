@@ -35,8 +35,16 @@ def run_seed(args):
     seed, n, budget, p_inf, allocation, strategies, keep_curve = args
     scenario = model.Scenario(seed, n=n)
     rows, curves = [], {}
+
     for name in strategies:
-        strategy = allocation if name == "ga" else name
+        if name == "ga":
+            strategy = allocation
+        elif name == "equal":
+            strategy = np.full(len(model.AGE_LABELS), 1 / len(model.AGE_LABELS)) # strategy based on equal share among the number of population groups
+        elif name == "pro-rata":
+            strategy = scenario.sizes / scenario.sizes.sum() #Strategy based on number of vaccines distributed based on the population share among the age groups
+        else:
+            strategy = name
         out = model.run_strategy(scenario, strategy, budget, p_inf,
                                  record_curve=keep_curve)
         rows.append([seed, name, out["final_size"], out["peak"], out["days"],
@@ -57,7 +65,7 @@ def parse_args():
     parser.add_argument("--first-seed", type=int, default=FIRST_SEED)
     parser.add_argument("--no-reference", action="store_true",
                         help="skip the no-vaccination reference runs")
-    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", default="results")
     args = parser.parse_args()
     if args.first_seed < 1000:
@@ -75,7 +83,9 @@ def main():
     sizes = model.group_sizes(n)
     budget = model.budget_doses(n)
     p_inf = model.calibrate_p_inf(sizes)
-    strategies = ["random", "ga"] if args.no_reference else ["none", "random", "ga"]
+    base_strategies = ["random", "equal", "pro-rata", "ga"]
+    strategies = base_strategies if args.no_reference else ["none"] + base_strategies
+    #strategies = ["random", "ga"] if args.no_reference else ["none", "random", "ga"]
     print(f"N={n}, budget={budget}, p_inf={p_inf:.4f}, runs={args.runs}, "
           f"seeds {args.first_seed}-{args.first_seed + args.runs - 1}")
     print("GA allocation: " + ", ".join(
