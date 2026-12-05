@@ -48,6 +48,10 @@ CROSSOVER_RATE = 0.9
 MUTATION_RATE = 0.3       # chance that each gene is mutated
 MUTATION_SD = 0.05
 
+MATRICES = {
+    "baseline": model.CONTACT_MATRIX,
+    "sd": model.CONTACT_MATRIX_SD,
+}
 
 def normalise(shares):
     shares = np.clip(shares, 0, None)
@@ -64,17 +68,17 @@ def initial_population(pop_size, sizes, rng):
     return np.array(population[:pop_size])
 
 
-def evaluate_on_seed(args):
+def evaluate_on_seed(task):
     """Final size of every candidate on one seed (one shared scenario)."""
-    seed, population, n, budget, p_inf = args
-    scenario = model.Scenario(seed, n=n)
+    seed, population, n, budget, p_inf, contact_matrix = task
+    scenario = model.Scenario(seed, n=n, contact_matrix=contact_matrix)
     return [model.run_strategy(scenario, candidate, budget, p_inf)["final_size"]
             for candidate in population]
 
 
-def evaluate(population, seeds, n, budget, p_inf, executor=None):
+def evaluate(population, seeds, n, budget, p_inf, contact_matrix, executor=None):
     """Mean final size (fraction of n) per candidate, and the raw results."""
-    tasks = [(seed, population, n, budget, p_inf) for seed in seeds]
+    tasks = [(seed, population, n, budget, p_inf, contact_matrix) for seed in seeds]
     if executor is None:
         rows = [evaluate_on_seed(task) for task in tasks]
     else:
@@ -124,6 +128,8 @@ def parse_args():
                     help="parallel processes (default: 2)")
     parser.add_argument("--runs-per-eval", type=int, default=None,
                         help="seeds per generation (default: minimum 10, else same as --workers)")
+    parser.add_argument("--r0", type=float, default=model.R0, help="target basic reproduction number used to calibrate p_inf (default: %(default)s)",)
+    parser.add_argument("--matrix",choices=["baseline", "sd"], default="baseline", help="contact matrix regime to optimize on: baseline or sd (default: %(default)s)",)
     parser.add_argument("--out", default="results")
     args = parser.parse_args()
     if args.runs_per_eval is None:
@@ -144,10 +150,13 @@ def main():
     rng = np.random.default_rng(args.seed)
     sizes = model.group_sizes(args.n)
     budget = model.budget_doses(args.n)
-    p_inf = model.calibrate_p_inf(sizes)
+    
+
+    contact_matrix, p_inf, baseline_r0, effective_r0 = model.adjust_baseline_reproduction(sizes, args.matrix, r0=args.r0)
+
     print(f"N={args.n}, budget={budget}, p_inf={p_inf:.4f}, "
           f"population={args.pop_size}, generations={args.generations}, "
-          f"runs per evaluation={args.runs_per_eval}")
+          f"runs per evaluation={args.runs_per_eval}, contact matrix: {args.matrix}, R0: {effective_r0:g} (baseline R0: {baseline_r0:g})")
 
     executor = ProcessPoolExecutor(args.workers) if args.workers > 1 else None
     population = initial_population(args.pop_size, sizes, rng)
@@ -157,7 +166,7 @@ def main():
         for generation in range(args.generations):
             seeds = range(generation * args.runs_per_eval,
                           (generation + 1) * args.runs_per_eval)
-            fitness, _ = evaluate(population, seeds, args.n, budget, p_inf,
+            fitness, _ = evaluate(population, seeds, args.n, budget, p_inf, contact_matrix,
                                   executor)
             best = int(np.argmin(fitness))
             history.append([generation, fitness[best], fitness.mean(),
@@ -173,7 +182,7 @@ def main():
         validation_seeds = range(VALIDATION_FIRST_SEED,
                                  VALIDATION_FIRST_SEED + args.validation_runs)
         val_fitness, val_sizes = evaluate(population, validation_seeds,
-                                          args.n, budget, p_inf, executor)
+                                          args.n, budget, p_inf, contact_matrix, executor)
     finally:
         if executor is not None:
             executor.shutdown()
@@ -186,32 +195,43 @@ def main():
     print(f"  mean final size {val_fitness[best]:.4f} "
           f"(sd {val_sizes[:, best].std(ddof=1):.4f})")
 
-    with open(os.path.join(args.out, "ga_history.csv"), "w", newline="") as f:
+    #define output names:
+    suffix = f"_{args.matrix}_r0_{baseline_r0}"
+
+    history_file = os.path.join(args.out,f"ga_history{suffix}.csv")
+    val_file = os.path.join(args.out, f"validation{suffix}.csv")
+    alloc_file = os.path.join(args.out, f"best_allocation{suffix}.json")
+
+    with open(history_file, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["generation", "best_fitness", "mean_fitness",
                          *[f"share_{label}" for label in model.AGE_LABELS]])
         writer.writerows(history)
 
-    with open(os.path.join(args.out, "validation.csv"), "w", newline="") as f:
+    with open(val_file, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["candidate", "mean_final_size_fraction",
                          *[f"share_{label}" for label in model.AGE_LABELS]])
         for i in np.argsort(val_fitness):
             writer.writerow([int(i), val_fitness[i], *population[i]])
 
-    with open(os.path.join(args.out, "best_allocation.json"), "w") as f:
+    with open(alloc_file, "w") as f:
         json.dump({
             "age_labels": list(model.AGE_LABELS),
             "allocation": [float(x) for x in best_allocation],
             "validation_mean_final_size_fraction": float(val_fitness[best]),
-            "n": args.n, "budget": budget, "p_inf": p_inf,
-            "p_rec": model.P_REC, "r0": model.R0,
-            "pop_size": args.pop_size, "generations": args.generations,
+            "n": args.n, "budget": budget,
+            "matrix": args.matrix,
+            "p_inf": p_inf,
+            "p_rec": model.P_REC, 
+            "baseline_r0": baseline_r0,
+            "calibrated_r0": effective_r0,
+            "pop_size": args.pop_size, 
+            "generations": args.generations,
             "runs_per_eval": args.runs_per_eval,
             "validation_runs": args.validation_runs, "ga_seed": args.seed,
         }, f, indent=2)
-    print(f"\nSaved to {args.out}/ (ga_history.csv, validation.csv, "
-          f"best_allocation.json). Total time {time.time() - start:.0f}s")
+    print(f"\nSaved to {history_file}, {val_file}, {alloc_file}. Total time {time.time() - start:.0f}s")
 
 
 if __name__ == "__main__":

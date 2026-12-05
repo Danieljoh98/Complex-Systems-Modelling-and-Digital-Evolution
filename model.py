@@ -126,6 +126,55 @@ def calibrate_p_inf(sizes, r0=R0, p_rec=P_REC, contact_matrix=CONTACT_MATRIX):
     transmissibility = r0 / spectral_radius
     return transmissibility * p_rec / (1 - transmissibility * (1 - p_rec))
 
+def compute_r0(sizes, p_inf, contact_matrix, p_rec=P_REC):
+    """_summary_
+
+    Args:
+        sizes (_type_): _description_
+        p_inf (_type_): _description_
+        contact_matrix (_type_): _description_
+        p_rec (_type_, optional): _description_. Defaults to P_REC.
+
+    Returns:
+        _type_: _description_
+    """
+    contacts = mean_contacts_between_groups(sizes, contact_matrix)
+    spectral_radius = float(np.max(np.abs(np.linalg.eigvals(contacts))))
+    transmissibility = p_inf / (p_inf + p_rec - p_inf * p_rec)
+    return transmissibility * spectral_radius
+
+def adjust_baseline_reproduction(sizes, matrix_name, r0=None, p_rec=P_REC):
+    """Calibrate baseline infection probability from a baseline R0 and adjust the
+    effective reproduction number when evaluating under social distancing (SD).
+
+    Args:
+        sizes (np.ndarray): Population counts per age group.
+        matrix_name (str): Contact regime name, either "baseline" or "sd".
+        r0 (float, optional): Target baseline basic reproduction number. Defaults to
+            None, in which case R0 is used.
+        p_rec (float, optional): Daily recovery probability. Defaults to P_REC.
+
+    Raises:
+        ValueError: If matrix_name is not "baseline" or "sd".
+
+    Returns:
+        tuple[np.ndarray, float, float, float]: (contact_matrix, p_inf,
+            baseline_r0, effective_r0), where p_inf is calibrated on the
+            baseline matrix at baseline_r0 and effective_r0 equals
+            baseline_r0 for "baseline" or the computed R0 for "sd".
+    """
+    baseline_r0 = R0 if r0 is None else float(r0)
+    p_inf = calibrate_p_inf(sizes, r0=baseline_r0, p_rec=p_rec, contact_matrix=CONTACT_MATRIX)
+    if matrix_name == "baseline":
+        contact_matrix = CONTACT_MATRIX
+        effective_r0 = baseline_r0
+    elif matrix_name == "sd":
+        contact_matrix = CONTACT_MATRIX_SD
+        effective_r0 = compute_r0(sizes, p_inf, contact_matrix, p_rec=p_rec)
+    else:
+        raise ValueError(f"Unknown matrix: {matrix_name}")
+    return contact_matrix, p_inf, baseline_r0, effective_r0
+
 
 def build_network(sizes, probabilities, rng):
     """Age-structured random network. Returns age groups and edge list."""
@@ -187,6 +236,15 @@ class Scenario:
 # ---------------------------------------------------------------------------
 
 def budget_doses(n=N, budget_fraction=BUDGET_FRACTION):
+    """_summary_
+
+    Args:
+        n (_type_, optional): _description_. Defaults to N.
+        budget_fraction (_type_, optional): _description_. Defaults to BUDGET_FRACTION.
+
+    Returns:
+        _type_: _description_
+    """
     return int(round(budget_fraction * n))
 
 
