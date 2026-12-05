@@ -9,7 +9,7 @@ Reads the files written by ga.py and run_experiment.py and produces:
 
 Usage:
     python analyse.py               # reads and writes in results/
-    python analyse.py --results results_n2000
+    python analyse.py --scenario sd_r0_4.5
 """
 
 import argparse
@@ -25,8 +25,9 @@ from scipy import stats
 
 import model
 
-NAMES = {"none": "No vaccination", "random": "Random", "ga": "GA"}
-COLOURS = {"none": "#9c9c9c", "random": "#257de0", "ga": "#f47230"}
+NAMES = {"none": "None", "random": "Random", "pro-rata": "Pro-rata",
+"equal": "Equal", "ga": "GA"}
+COLOURS = {"none": "#9c9c9c", "random": "#257de0", "pro-rata": "#ee7fac", "equal": "#2ecc71", "ga": "#f47230"}
 TEXT = "#191919"
 TEXT_SECONDARY = "#666666"
 GRID = "#e6e6e6"
@@ -42,6 +43,17 @@ plt.rcParams.update({
     "legend.frameon": False, "savefig.bbox": "tight", "savefig.dpi": 200,
 })
 
+def find_file(folder, prefix, tag, ext):
+    """Path of a result file for one scenario, e.g. ga_history_baseline_r0_1.65.csv.
+
+    ga.py writes R0 as 8.0 and run_experiment.py as 8, so both spellings are tried.
+    """
+    matrix, r0 = tag.split("_r0_")
+    for r in (r0, f"{float(r0):g}", str(float(r0))):
+        path = os.path.join(folder, f"{prefix}_{matrix}_r0_{r}.{ext}")
+        if os.path.exists(path):
+            return path
+    return None
 
 def load_experiment(path):
     data = {}
@@ -154,7 +166,7 @@ def figure_convergence(history_path, folder):
     ax.set_title("GA convergence (fitness on each generation's seeds)",
                  loc="left", fontweight="bold")
     ax.set_xlim(gen[0], gen[-1] + max(3, len(gen) * 0.25))
-    ax.set_xticks(range(0, gen[-1] + 1, 5))
+    ax.set_xticks(range(0, gen[-1] + 1, 10))
     ax.legend(loc="upper right")
     fig.tight_layout()
     save(fig, folder, "fig_convergence")
@@ -230,29 +242,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", default="results")
+    parser.add_argument("--scenario", default="baseline_r0_1.65")
     args = parser.parse_args()
     folder = args.results
+    tag = args.scenario
     figures = os.path.join(folder, "figures")
     os.makedirs(figures, exist_ok=True)
 
-    with open(os.path.join(folder, "experiment_settings.json")) as f:
+    with open(find_file(folder, "experiment_settings", tag, "json")) as f:
         settings = json.load(f)
     n = settings["n"]
     sizes = np.array(settings["group_sizes"])
-    exp = load_experiment(os.path.join(folder, "experiment.csv"))
-    strategies = [s for s in ("none", "random", "ga") if s in exp]
+    exp = load_experiment(find_file(folder, "experiment", tag, "csv"))
+    strategies = list(exp)
     assert (exp["random"]["seed"] == exp["ga"]["seed"]).all(), "runs are not paired"
 
     mean_random = exp["random"]["final_size"].mean()
     mean_ga = exp["ga"]["final_size"].mean()
-    e_rel = (1 - mean_ga / mean_random) * 100          # Eq. (4)
+    e_rel = (1 - mean_ga / mean_random) * 100
     paired_final = paired_stats(exp["random"]["final_size"], exp["ga"]["final_size"])
     paired_peak = paired_stats(exp["random"]["peak"], exp["ga"]["peak"])
 
     lines = [f"N = {n}, budget = {settings['budget']} doses, "
              f"initial infected = {settings['initial_infected']}, "
              f"p_inf = {settings['p_inf']:.4f}, p_rec = {settings['p_rec']:.3f}, "
-             f"R0 = {settings['r0']}, runs = {settings['runs']} "
+             f"R0 = {settings['r0']:.2f}, runs = {settings['runs']} "
              f"(seeds {settings['first_seed']}-{settings['first_seed'] + settings['runs'] - 1})",
              "GA allocation: " + ", ".join(
                  f"{a} {s:.1%}" for a, s in zip(model.AGE_LABELS, settings["allocation"])),
@@ -264,7 +278,7 @@ def main():
                      f"peak {p_.mean():6.1f} ({p_.mean() / n:.1%}) sd {p_.std(ddof=1):5.1f} | "
                      f"days {exp[s]['days'].mean():5.1f}")
     lines += ["",
-              f"Relative effectiveness E_rel (Eq. 4): {e_rel:.2f}%"]
+              f"Relative effectiveness E_rel (Eq. 7): {e_rel:.2f}%"]
     for label, ps in [("final size", paired_final), ("peak", paired_peak)]:
         lines.append(
             f"Paired difference in {label} (random - GA): mean {ps['mean']:.1f} "
@@ -287,11 +301,11 @@ def main():
 
     figure_outcomes(exp, strategies, n, figures)
     figure_allocation(settings["allocation"], sizes, figures)
-    history = os.path.join(folder, "ga_history.csv")
-    if os.path.exists(history):
+    history = find_file(folder, "ga_history", tag, "csv")
+    if history:
         figure_convergence(history, figures)
-    curves = os.path.join(folder, "curves.npz")
-    if os.path.exists(curves):
+    curves = find_file(folder, "curves", tag, "npz")
+    if curves:
         figure_curves(curves, strategies, n, figures)
     figure_paired_difference(exp, n, figures)
     print(f"\nWrote summary.txt, summary_table.tex, infected_by_age.csv and "
