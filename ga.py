@@ -41,17 +41,12 @@ POP_SIZE = 20
 GENERATIONS = 30
 MIN_RUNS_PER_EVAL = 10        # seeds per generation (shared by all candidates)
 VALIDATION_RUNS = 100
-VALIDATION_FIRST_SEED = 900
+VALIDATION_FIRST_SEED = 8000
 TOURNAMENT_SIZE = 3
 ELITE = 2
 CROSSOVER_RATE = 0.9
 MUTATION_RATE = 0.3       # chance that each gene is mutated
 MUTATION_SD = 0.05
-
-MATRICES = {
-    "baseline": model.CONTACT_MATRIX,
-    "sd": model.CONTACT_MATRIX_SD,
-}
 
 def normalise(shares):
     shares = np.clip(shares, 0, None)
@@ -229,7 +224,8 @@ def main():
             "pop_size": args.pop_size, 
             "generations": args.generations,
             "runs_per_eval": args.runs_per_eval,
-            "validation_runs": args.validation_runs, "ga_seed": args.seed,
+            "validation_runs": args.validation_runs, 
+            "ga_seed": args.seed,
         }, f, indent=2)
     print(f"\nSaved to {history_file}, {val_file}, {alloc_file}. Total time {time.time() - start:.0f}s")
 

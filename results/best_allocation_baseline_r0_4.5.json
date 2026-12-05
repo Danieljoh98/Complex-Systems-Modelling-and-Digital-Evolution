@@ -1,0 +1,31 @@
+{
+  "age_labels": [
+    "0-4",
+    "5-17",
+    "18-29",
+    "30-49",
+    "50-69",
+    "70+"
+  ],
+  "allocation": [
+    0.0,
+    0.004177806489170041,
+    0.0,
+    0.9946859525921917,
+    0.0007748128982689325,
+    0.0003614280203693062
+  ],
+  "validation_mean_final_size_fraction": 0.8063799999999999,
+  "n": 5000,
+  "budget": 500,
+  "matrix": "baseline",
+  "p_inf": 0.08536310664615204,
+  "p_rec": 0.24390243902439027,
+  "baseline_r0": 4.5,
+  "calibrated_r0": 4.5,
+  "pop_size": 160,
+  "generations": 80,
+  "runs_per_eval": 48,
+  "validation_runs": 500,
+  "ga_seed": 0
+}

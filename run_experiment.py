@@ -86,7 +86,7 @@ def main():
     allocation = np.array(ga["allocation"])
     matrix_name = args.matrix or ga.get("matrix", "baseline")
     default_r0 = ga.get("baseline_r0", ga.get("r0", model.R0))
-    r0 = args.r0 if args.r0 is not None else default_r0
+    r0 = args.r0 if args.r0 is not None else ga.get("baseline_r0", model.R0)
 
     n = args.n or ga["n"]
     sizes = model.group_sizes(n)
@@ -94,7 +94,7 @@ def main():
 
     contact_matrix, p_inf, baseline_r0, effective_r0 = model.adjust_baseline_reproduction(sizes, matrix_name, r0=r0)
 
-    suffix = f"_{matrix_name}_r0_{effective_r0:g}"
+    suffix = f"_{matrix_name}_r0_{baseline_r0:g}"
     base_strategies = ["random", "equal", "pro-rata", "ga"]
     strategies = base_strategies if args.no_reference else ["none"] + base_strategies
 
