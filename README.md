@@ -34,8 +34,8 @@ The sd runs at R0 = 1.33, 1.65, 4.5 and 14.5 used `--runs-per-eval 72`.
 
 ## Cross-evaluation
 
-The GA strategy for R0 = 1.65 is tested at R0 = 4.5, 8 and 14.5, and the strategy
-for R0 = 8 at R0 = 1.33, for both matrices. Results are in `results/cross/`.
+The GA strategy for R0 = 1.65 is tested at R0 = 1.33, 4.5, 8 and 14.5, for both
+matrices. Results are in `results/cross/`.
 
 ```bash
 python run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 4.5 --runs 5000 --out results/cross
