@@ -1,0 +1,32 @@
+uv run ga.py --workers 24 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix baseline;
+uv run ga.py --workers 24 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix sd;
+uv run ga.py --workers 24 --r0 14.5 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix baseline;
+uv run ga.py --workers 24 --r0 14.5 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix sd;
+uv run ga.py --workers 24 --r0 4.5 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix baseline;
+uv run ga.py --workers 24 --r0 4.5 --runs-per-eval 72 --pop-size 160 --generations 80 --validation-runs 500 --matrix sd;
+uv run ga.py --workers 24 --r0 1.33 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix baseline;
+uv run ga.py --workers 24 --r0 1.33 --runs-per-eval 72 --pop-size 160 --generations 80 --validation-runs 500 --matrix sd;
+uv run ga.py --workers 24 --r0 8.0 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix baseline;
+uv run ga.py --workers 24 --r0 8.0 --runs-per-eval 48 --pop-size 160 --generations 80 --validation-runs 500 --matrix sd;
+
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_14.5.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_14.5.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_4.5.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_4.5.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.33.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.33.json --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_8.0.json --r0 8.0 --runs 5000 --workers 24;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_8.0.json --r0 8.0 --runs 5000 --workers 24;
+
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 4.5 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --r0 4.5 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 8.0 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --r0 8.0 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 8.0 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --r0 8.0 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 14.5 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --r0 14.5 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 1.33 --runs 5000 --workers 24 --out results/cross;
+uv run run_experiment.py --allocation results/best_allocation_sd_r0_1.65.json --r0 1.33 --runs 5000 --workers 24 --out results/cross;
