@@ -53,8 +53,7 @@ def create_network(rng):
     edges = np.array(graph.edges(), dtype=int).reshape(-1, 2)
     return age_groups, edges
 
-# TODO: Add GA-based allocation of the same vaccine budget across age groups.
-# Keep random immunisation as the baseline for comparison.
+
 def initial_states(rng):
     """Infect 0.6% of people, then immunise random others."""
     states = np.full(n, S, dtype=int)

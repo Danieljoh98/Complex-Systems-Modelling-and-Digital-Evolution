@@ -1,7 +1,7 @@
 """Genetic algorithm that splits a fixed vaccine budget between age groups.
 
 Chromosome: six non-negative genes, one per age group, that sum to 1. Gene g
-is the share of the budget given to age group g (Section 4.3).
+is the share of the budget given to age group g (Section 4.6).
 
 Fitness: mean final epidemic size (as a fraction of N) over several
 simulation runs. Lower is better. Every candidate in a generation is
@@ -9,14 +9,14 @@ evaluated on the same seeds, so candidates are compared on identical
 networks, initial infections and transmission draws. Each generation uses
 new seeds, so the GA cannot overfit to a few lucky runs.
 
-Operators: tournament selection, blend crossover, Gaussian mutation and
+Operators: tournament selection, arithmetic crossover, Gaussian mutation and
 elitism. The initial population contains a pro-rata strategy (doses in
 proportion to group size, which is what random vaccination gives on
 average), an equal split and random shares.
 
 After the last generation, the final population is re-evaluated on a
 separate validation set of seeds, and the best candidate there is saved.
-Seeds 0-899 are used for training, 900-999 for validation. The final
+Seeds from 0 are used for training, seeds from 8000 for validation. The final
 comparison in run_experiment.py uses seeds from 10000 and up, which the GA
 never sees.
 

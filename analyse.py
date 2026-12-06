@@ -278,7 +278,7 @@ def main():
                      f"peak {p_.mean():6.1f} ({p_.mean() / n:.1%}) sd {p_.std(ddof=1):5.1f} | "
                      f"days {exp[s]['days'].mean():5.1f}")
     lines += ["",
-              f"Relative effectiveness E_rel (Eq. 7): {e_rel:.2f}%"]
+              f"Relative effectiveness E_rel (Eq. 5): {e_rel:.2f}%"]
     for label, ps in [("final size", paired_final), ("peak", paired_peak)]:
         lines.append(
             f"Paired difference in {label} (random - GA): mean {ps['mean']:.1f} "

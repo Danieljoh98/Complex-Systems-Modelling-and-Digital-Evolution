@@ -3,12 +3,12 @@
 For every evaluation seed, the same network, the same initially infected
 people and the same transmission draws are used for all strategies
 (Section 5.2). The evaluation seeds start at 10000, so they never overlap
-with the seeds the GA trained on (0-999).
+with the seeds the GA trained on (0-5759 and 8000-8499).
 
 Strategies:
     none    no vaccination (reference only, shows the size of the epidemic)
-    random  baseline: the budget is given to random people (Section 4.2)
-    ga      the best allocation found by ga.py (Section 4.3)
+    random  baseline: the budget is given to random people (Section 4.4)
+    ga      the best allocation found by ga.py (Section 4.6)
 
 Usage:
     python run_experiment.py                                   # 500 seeds

@@ -38,8 +38,7 @@ from scipy import sparse
 
 AGE_LABELS = ("0-4", "5-17", "18-29", "30-49", "50-69", "70+")
 
-# PLACEHOLDER: replace with the population shares for all of Norway from
-# Michael's table (SSB). The six values must sum to 1.
+# Population shares for Norway, Statistics Norway (2026), table 10211 (Table 1).
 POPULATION_SHARES = np.array([0.049, 0.1467, 0.1492, 0.2699, 0.246, 0.1391])
 
 # Mean daily contacts, 2017 pre-pandemic baseline (Veneti et al., 2024),
@@ -250,7 +249,7 @@ def budget_doses(n=N, budget_fraction=BUDGET_FRACTION):
 
 
 def random_vaccination(scenario, budget):
-    """Baseline: vaccinate random people, ignoring age (Section 4.2)."""
+    """Baseline: vaccinate random people, ignoring age (Section 4.4)."""
     eligible = np.setdiff1d(np.arange(scenario.n), scenario.initial_infected)
     return scenario.vaccination_rng().choice(eligible, size=budget,
                                              replace=False)
@@ -284,7 +283,7 @@ def allocation_to_doses(allocation, capacity, budget):
 
 
 def age_based_vaccination(scenario, allocation, budget):
-    """Proposed strategy: split the budget between age groups (Section 4.3).
+    """Proposed strategy: split the budget between age groups (Section 4.5).
 
     `allocation` holds six non-negative shares that sum to 1. Within an age
     group, the people who are vaccinated are chosen at random.
@@ -309,8 +308,8 @@ def simulate(scenario, vaccinated, p_inf, p_rec=P_REC, max_days=10_000,
              record_curve=False):
     """Run one outbreak until nobody is infected.
 
-    Returns final epidemic size R(T) (Eq. 2, includes the initially infected),
-    peak prevalence I_max (Eq. 3), the number of days, the number infected in
+    Returns final epidemic size R(T) (Eq. 4, includes the initially infected),
+    peak prevalence I_max , the number of days, the number infected in
     each age group and, if requested, the daily S/I/R/V counts.
     """
     n = scenario.n
