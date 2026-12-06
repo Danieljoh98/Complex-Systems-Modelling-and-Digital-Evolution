@@ -307,8 +307,8 @@ def simulate(scenario, vaccinated, p_inf, p_rec=P_REC, max_days=10_000,
              record_curve=False):
     """Run one outbreak until nobody is infected.
 
-    Returns final epidemic size R(T) (Eq. 5, includes the initially infected),
-    peak prevalence I_max (Eq. 6), the number of days, the number infected in
+    Returns final epidemic size R(T) (Eq. 4, includes the initially infected),
+    peak prevalence I_max , the number of days, the number infected in
     each age group and, if requested, the daily S/I/R/V counts.
     """
     n = scenario.n
