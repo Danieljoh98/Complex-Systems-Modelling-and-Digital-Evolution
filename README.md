@@ -1,214 +1,101 @@
-# PyCX
+# Running the experiment
 
-## Project: network epidemic baseline
+The experiment compares random vaccination (baseline) with a vaccine
+allocation across age groups found by a genetic algorithm (GA), on an
+age-structured contact network built from Norwegian contact data.
 
-`net-epidemics.py` adds a fixed, undirected contact network, three age groups
-(`0-29`, `30-59`, `60+`), and random immunisation before a hypothetical SIR
-outbreak. Run the visualisation with:
+## Files
+
+| File | What it does |
+|---|---|
+| `model.py` | Population, network, both vaccination strategies, SIRV simulation. Run it alone for a quick self-check. |
+| `ga.py` | Genetic algorithm. Writes `results/best_allocation_<scenario>.json`, `ga_history_<scenario>.csv`, `validation_<scenario>.csv`. |
+| `run_experiment.py` | Paired comparison on 5000 new seeds. Writes `results/experiment_<scenario>.csv` and `curves_<scenario>.npz`. |
+| `analyse.py` | Numbers, LaTeX table and figures for the Results section. |
+| `check_network.py` | Checks that the generated networks reproduce the contact matrix (Section 4.2.2). |
+| `graphs.ipynb` | Figure 2 in the report (GA allocation and final size for all scenarios). |
+| `net-epidemics-age.py` | PyCX GUI version for looking at one outbreak (optional). |
+
+`<scenario>` is `<matrix>_r0_<R0>`, for example `baseline_r0_1.65` or `sd_r0_4.5`.
+
+## Install and run
 
 ```bash
-.venv/bin/python net-epidemics.py
+pip install -r requirements.txt
+python model.py                      # self-check: contacts per age group, one run per strategy
+python ga.py --r0 1.65 --matrix baseline --pop-size 160 --generations 80 --runs-per-eval 48 --validation-runs 500 --workers 4
+python run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --runs 5000 --workers 4
+python analyse.py --scenario baseline_r0_1.65   # tables and figures in results/
 ```
 
-For numerical results without opening the GUI:
+Repeat with `--matrix baseline` or `--matrix sd` and `--r0 1.33`, `1.65`, `4.5`, `8.0` or `14.5`.
+The sd runs at R0 = 1.33, 1.65, 4.5 and 14.5 used `--runs-per-eval 72`.
+`--workers` sets the number of CPU cores. Use 1 if parallel runs cause problems.
+
+## Cross-evaluation
+
+The GA strategy for R0 = 1.65 is tested at R0 = 4.5, 8 and 14.5, and the strategy
+for R0 = 8 at R0 = 1.33, for both matrices. Results are in `results/cross/`.
 
 ```bash
-.venv/bin/python net-epidemics.py --headless --seed 42
-.venv/bin/python net-epidemics.py --headless --seed 42 --immunisation-fraction 0
+python run_experiment.py --allocation results/best_allocation_baseline_r0_1.65.json --r0 4.5 --runs 5000 --out results/cross
+python analyse.py --results results/cross --scenario baseline_r0_4.5
 ```
 
-The age proportions and contact weights near the top of the script are
-illustrative assumptions, not measured population or disease data. Younger
-agents have more expected contacts under these assumptions. Edges are fixed
-throughout an outbreak; drawing positions do not affect transmission.
-Transmission and recovery happen in synchronous, discrete steps.
+## Network check (Section 4.2.2)
 
-By default, 100 of 1,000 people are randomly immunised, with complete permanent
-immunity. Recovered and immunised people are counted separately, and total
-infections include the initial case. At least one person is left unvaccinated
-to seed an outbreak, even when coverage is set to 100%. A seed reproduces a
-run with the same settings; changing the policy or coverage does not guarantee
-the same initial infected person or epidemic random draws.
-
-This is the random-allocation baseline. A genetic algorithm allocating the
-same dose budget between age groups is a later step. The original moving-agent
-model remains available as `abm-epidemics.py`.
-
-PyCX is a Python-based sample code repository for complex systems
-research and education.
-
-_Current version: 1.2 (July 2025)_
-
-Sample codes are freely available from the **[Project
-website](http://github.com/hsayama/PyCX/)**.
-
-## What is PyCX?
-
-The PyCX project aims to develop an online repository of simple,
-crude, yet easy-to-understand Python sample codes for dynamic complex
-systems modeling and simulation, including iterative maps, ordinary
-and partial differential equations, cellular automata, network
-analysis, dynamical networks, and agent-based models. You can run,
-read and modify any of its codes to learn the basics of complex
-systems modeling and simulation in Python.
-
-The target audiences of PyCX are researchers and students who are
-interested in developing their own computer codes to study complex
-systems using a general-purpose programming language but do not have
-much experience in computer programming.
-
-The core philosophy of PyCX is therefore placed on the simplicity,
-readability, generalizability, and pedagogical values of sample
-codes. This is often achieved even at the cost of computational speed,
-efficiency, or maintainability. For example, PyCX does not use
-object-oriented programming paradigms so much; it does not use
-sophisticated but complicated algorithm or data structure; it *does*
-use global variables frequently; and so on. These choices were
-intentionally made based on the author's experience in teaching
-complex systems modeling and simulation to non-computer scientists
-coming from a wide variety of domains.
-
-For more details of its philosophy and background, see the following
-open-access article: Sayama, H. (2013) PyCX: A Python-based simulation
-code repository for complex systems education. Complex Adaptive
-Systems Modeling 1:2.  http://www.casmodeling.com/content/1/1/2
-
-## How to use it?
-
-1. Install Python 3 (or 2, if you want), numpy, scipy, matplotlib, and
-NetworkX.
-
-   Installers are available from the following websites:
-   * http://python.org/
-   * http://scipy.org/
-   * http://matplotlib.org/
-   * http://networkx.github.io/
-  
-   Alternatively, you can use prepackaged Python distributions, such as:
-   * [Anaconda Distribution](https://www.anaconda.com/download)
-
-   The codes were tested using Anaconda Distribution of Python 3.13.5
-   and 2.7.18.
-
-2. Choose a PyCX sample code of your interest.
-
-3. Run it. To run a dynamic, interactive simulation, make sure you have [pycxsimulator.py](https://github.com/hsayama/PyCX/blob/master/pycxsimulator.py) located in the same folder where your code exists.
-
-4. Read the code to learn how the model was implemented.
-
-5. Change the code as you like.
-
-*Note for Jupyter Notebook users:* You can run PyCX codes by entering "%run sample-code-name" or "!python sample-code-name.py" in your notebook.
-
-*Note for Spyder users:* Dynamic simulations may cause a conflict with Spyder's own graphics backend. In such a case, go to "Run" -> "Configuration per file" and select "External terminal".
-
-## Revision history
-
-### What's new in version 1.2?
-
-* Various minor updates and improvements have been applied to the codes so that they work robustly with the most up-to-date modules (in both Python 3.13 and Python 2.7).
-
-* Several new models have been added:
-   * Dynamical systems -- SIR models (single strain, multiple strains), Poincare section of the Lorenz equations, Hodgkin-Huxley equations, FitzHugh-Nagumo equations
-   * Networks -- random walk on a network, random Boolean networks (without and with phase space), animation of percolation experiments, animation of small-world experiments
-   * Agent-based models -- epidemics in a moving crowd (without and with virulence evolution), the Vicsek model, the SugarScape model (contributed by Dheeraj Tommandru)
-     - An example of an efficient neighbor detection method has been implemented in the above epidemics and Vicsek models (and a larger-scale DLA model with this neighbor detection method has also been added).
-
-* The issue with MatplotlibDeprecationWarning has been resolved by Will Deter and Guiherme Brondani.
-
-* The Matplotlib's backend issue has been resolved for Linux users by Felipe Xavier Costa.
-
-### What's new in version 1.1?
-
-* Matplotlib's backend issue has been resolved for Mac users by Steve Morgan.
-
-* MatplotlibDeprecationWarning has been suppressed (particularly for examples that use subplots).
-
-* NetworkX's "node" attribute of a Graph object has been renamed as "nodes" to be compatible with NetworkX 2.
-
-### What's new in version 1.0?
-
-* All the codes, including pycxsimulator.py, were updated to be compatible with both Python 2.7 and Python 3.7. They can run in both languages with no modification. Special thanks to [Prof. Toshi Tanizawa](http://www.ee.kochi-ct.ac.jp/~tanizawa/) at the National Institute of Technology, Kochi College!
-
-* Several bug fixes were applied to pycxsimulator.py's GUI so that it works more robustly within the IPython environment.
-
-* Codes for network modeling and analysis were updated to be compatible with NetworkX 2.
-
-* The coding style was simplified to be more readable and more consistent with the author's [OpenSUNY Textbook](http://tinyurl.com/imacsbook) style.
-
-* The file names of sample codes were updated so that all codes start with the following prefix:
-   * "ds-": for low-dimensional dynamical systems
-   * "dynamic-": for demonstration of how to use pycxsimulator.py
-   * "ca-": for cellular automata
-   * "pde-": for partial differential equations
-   * "net-": for network models
-   * "abm-": for agent-based models
-
-* Some new examples were added, including: Hopfield networks, simple swarming, network attack experiment, and population-economy interactions.
-
-* Minor bug fixes were applied to examples of cascading failure, network communities, etc.
-
-### What was in previous versions 0.3/0.31/0.32?
-
-* Ver. 0.3:
-     - Przemyslaw Szufel and Bogumil Kaminski at the Warsaw School of
-       Economics made a substantial improvement to pycxsimulator.py, implementing interactive control of model and
-       visualization parameters.
-     - Several additional sample codes were added.
-
-* Ver. 0.31:
-     - ttk was used as a graphics backend instead of Tix, so that Mac
-       users could run the sample codes without installing Tix.
-
-* Ver. 0.32: 
-    - pycxsimulator.py's GUI was updated with several bug
-      fixes by Toshi Tanizawa and Alex Hill.
-    - Sample codes used in the author's [OpenSUNY Textbook](http://tinyurl.com/imacsbook) were included in the
-      "textbook-sample-codes" subfolder.
-
-## Questions? Comments? Send them to sayama@binghamton.edu.
-
-* [Old project website](http://pycx.sourceforge.net/)
-
-## Notes for MacOS M1 users
-(Special thanks to Ivan Cheung @ivanmkc, Christian Lemp @clemp and Vison (Xin) Wang @xin-wang-kr for the following)
-
-Some changes need to be made for the PyQt backend to work properly with the Mac M1 chip architecture. Assuming using VSCode, here are the steps to configure:
-
-1. Set `QT_API` environment variable in `launch.json` to 
-
-```
-{
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "Python: Current File",
-            "type": "python",
-            "request": "launch",
-            "program": "${file}",
-            "console": "integratedTerminal",
-            "justMyCode": false,
-            "env": {
-                "QT_API": "pyqt5"
-            }
-        }
-    ]
-}
+```bash
+python check_network.py              # about 10 s
 ```
 
-2. Install `PyQt6` into your virtual environment
+Builds 20 networks with the baseline matrix and compares the mean number of contacts
+between every pair of age groups with the adjusted contact matrix (Eq. 1). Writes
+`results/network_check.csv`, `results/network_check_table.tex` (contacts per
+age group: survey, adjusted, network) and `results/figures/fig_network_check.pdf`.
 
-`pip3 install PyQt6`
+## Parameters (top of `model.py`)
 
-3. At the top of `pycxsimulator.py` add
+| Parameter | Value | Source / report section |
+|---|---|---|
+| Population size `N` | 5000 | Backhausz et al. (2022); 5.1.1 |
+| Initially infected | 0.6% of N (30) | Patel et al. (2005); 5.1.2 |
+| Order | Initially infected are drawn first and never vaccinated | 5.1.2 |
+| Time step | 1 day | 5.1.6 |
+| Recovery probability `P_REC` | 1/4.1 per day | Patel et al. (2005); 5.1.4 |
+| `R0` | 1.65, `p_inf` is calibrated to it (also 1.33, 4.5, 8 and 14.5 with `--r0`) | Biggerstaff et al. (2014); 5.1.3 |
+| Budget | 10% of N (500 doses), 100% efficacy | 5.1.5 |
+| Contacts | 2017 baseline matrix, or social distancing matrix with `--matrix sd` | Veneti et al. (2024); Figure 1a, 1b |
+| Population shares | Statistics Norway 2026 (table 10211) | 4.1 |
 
-`import PyQt6.QtCore`
+`p_inf` is recalculated automatically from `R0`, so after changing the
+population shares just run the four commands again.
 
-Now the visualization component should run on your MacOS M1 chip device.
+## GA settings
 
-(Added on March 8th, 2023)
-Here is another easy-to-follow instruction for Jupyter notebook users by Vision (Xin) Wang @xin-wang-kr:
-https://github.com/xin-wang-kr/xin-wang-kr.github.io/blob/master/_posts/2023-03-07-PyCX.md
+160 candidates, 80 generations, 48 runs per evaluation (72 for sd at R0 = 1.33, 1.65,
+4.5 and 14.5), tournament size 3, arithmetic crossover (rate 0.9), Gaussian mutation
+(rate 0.3 per gene, sd 0.05), 2 elites. The initial population contains a pro-rata
+strategy, an equal split and random shares. Each generation uses new seeds; all
+candidates in a generation share them. The final population is re-evaluated on 500
+validation seeds and the best one is saved. These settings are given on the command
+line; the defaults in `ga.py` are smaller. The GA was run once per scenario.
+
+## Seeds
+
+| Seeds | Used for |
+|---|---|
+| 0-3839 | GA training (48 per generation; 0-5759 with 72) |
+| 8000-8499 | GA validation (picking the final strategy) |
+| 10000-14999 | Final comparison and cross-evaluation (never seen by the GA) |
+
+Each seed is split into four independent random streams (network, initial
+infections, vaccination, transmission). Strategies run on the same seed
+share the network, the initially infected people and the transmission
+draws, so the comparison is paired.
+
+## Built on
+
+The simulation logic builds on PyCX (Sayama, 2013). `pycxsimulator.py` is from
+PyCX and is covered by `LICENSE`. Added in this project: the age-structured network
+from contact data, age-based vaccination, the GA, the paired experiment and the
+analysis.
