@@ -145,7 +145,8 @@ def compute_r0(sizes, p_inf, contact_matrix, p_rec=P_REC):
 
 def adjust_baseline_reproduction(sizes, matrix_name, r0=None, p_rec=P_REC):
     """Calibrate baseline infection probability from a baseline R0 and adjust the
-    effective reproduction number when evaluating under social distancing (SD).
+    effective reproduction number when evaluating under social distancing (SD). 
+    This uses the inverse of calibrate_p_inf 
 
     Args:
         sizes (np.ndarray): Population counts per age group.
